@@ -34,10 +34,17 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
-# def p2(content: str) -> int:
-#     res = parse_content(content)
-#     return -1
-#
+def p2(content: str) -> int:
+    lines = parse_content(content)
+    total_length = 0
+    for line in lines:
+        l, w, h = line
+        ribbon = 2 * min(l + w, w + h, h + l)
+        bow = l * w * h
+        total_length += ribbon + bow
+
+    return total_length
+
 
 # --------------------------------------------------------------------------------
 # main
@@ -45,4 +52,4 @@ def p1(content: str) -> int:
 
 pp_day("Day 2: I Was Told There Would Be No Math")
 assert time_it(p1, "p1", "data/02_input.txt") == 1598415
-# assert time_it(p2, "p2", "data/01_input.txt") == 1797
+assert time_it(p2, "p2", "data/02_input.txt") == 3812909
