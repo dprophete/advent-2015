@@ -16,25 +16,14 @@ class IntOrReg:
         else:
             return machine[self.value]
 
-    def ready(self, machine: dict[str, int]) -> bool:
-        if isinstance(self.value, int):
-            return True
-        else:
-            return self.value in machine
-
 
 @dataclass
 class OpAssign:
     src: IntOrReg
     dst: str
-    done: bool = False
-
-    def ready(self, machine: dict[str, int]) -> bool:
-        return self.src.ready(machine)
 
     def run(self, machine: dict[str, int]) -> None:
         machine[self.dst] = self.src.val(machine)
-        self.done = True
 
 
 @dataclass
@@ -44,12 +33,8 @@ class OpAnd:
     dst: str
     done: bool = False
 
-    def ready(self, machine: dict[str, int]) -> bool:
-        return self.r1.ready(machine) and self.r2.ready(machine)
-
     def run(self, machine: dict[str, int]) -> None:
         machine[self.dst] = self.r1.val(machine) & self.r2.val(machine)
-        self.done = True
 
 
 @dataclass
@@ -59,12 +44,8 @@ class OpOr:
     dst: str
     done: bool = False
 
-    def ready(self, machine: dict[str, int]) -> bool:
-        return self.r1.ready(machine) and self.r2.ready(machine)
-
     def run(self, machine: dict[str, int]) -> None:
         machine[self.dst] = self.r1.val(machine) | self.r2.val(machine)
-        self.done = True
 
 
 @dataclass
@@ -73,12 +54,8 @@ class OpNot:
     dst: str
     done: bool = False
 
-    def ready(self, machine: dict[str, int]) -> bool:
-        return self.src.ready(machine)
-
     def run(self, machine: dict[str, int]) -> None:
         machine[self.dst] = ~self.src.val(machine) & 0xFFFF
-        self.done = True
 
 
 @dataclass
@@ -86,14 +63,9 @@ class OpLShift:
     src: IntOrReg
     idx: IntOrReg
     dst: str
-    done: bool = False
-
-    def ready(self, machine: dict[str, int]) -> bool:
-        return self.src.ready(machine) and self.idx.ready(machine)
 
     def run(self, machine: dict[str, int]) -> None:
         machine[self.dst] = (self.src.val(machine) << self.idx.val(machine)) & 0xFFFF
-        self.done = True
 
 
 @dataclass
@@ -101,14 +73,9 @@ class OpRShift:
     src: IntOrReg
     idx: IntOrReg
     dst: str
-    done: bool = False
-
-    def ready(self, machine: dict[str, int]) -> bool:
-        return self.src.ready(machine) and self.idx.ready(machine)
 
     def run(self, machine: dict[str, int]) -> None:
         machine[self.dst] = (self.src.val(machine) >> self.idx.val(machine)) & 0xFFFF
-        self.done = True
 
 
 type Operation = OpAssign | OpAnd | OpOr | OpNot | OpLShift | OpRShift
@@ -157,20 +124,9 @@ def parse_content(content: str) -> list[Operation]:
 
 def p1(content: str) -> int:
     ops = parse_content(content)
-    machine: dict[str, int] = {}
+    all_deps: dict[str, Operation] = {op.dst: op for op in ops}
 
-    did_execute_one = True
-
-    while did_execute_one:
-        did_execute_one = False
-        for op in ops:
-            if not op.done and op.ready(machine):
-                op.run(machine)
-                did_execute_one = True
-
-    for k in sorted(machine.keys()):
-        print(f"{k}: {machine[k]}")
-
+    machine = resolve_reg(IntOrReg("a"), all_deps)
     return machine["a"]
 
 
@@ -179,10 +135,58 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
+def resolve_reg(r: IntOrReg, all_deps: dict[str, Operation]) -> dict[str, int]:
+    machine: dict[str, int] = {}
+
+    def inner(r: IntOrReg):
+        # we have a value already
+        if isinstance(r.value, int):
+            return
+
+        # we have a reg name
+        reg_name = r.value
+
+        # value is already computed
+        if reg_name in machine:
+            return
+
+        op: Operation = all_deps[reg_name]
+
+        if isinstance(op, OpAssign):
+            inner(op.src)
+        elif isinstance(op, OpAnd):
+            inner(op.r1)
+            inner(op.r2)
+        elif isinstance(op, OpOr):
+            inner(op.r1)
+            inner(op.r2)
+        elif isinstance(op, OpNot):
+            inner(op.src)
+        elif isinstance(op, OpLShift):
+            inner(op.src)
+            inner(op.idx)
+        else:  # elif isinstance(op, OpRShift):
+            inner(op.src)
+            inner(op.idx)
+        op.run(machine)
+
+    inner(r)
+    return machine
+
+
+def p2(content: str) -> int:
+    ops = parse_content(content)
+    all_deps: dict[str, Operation] = {op.dst: op for op in ops}
+    all_deps["b"] = OpAssign(src=IntOrReg(46065), dst="b")
+
+    machine = resolve_reg(IntOrReg("a"), all_deps)
+    return machine["a"]
+
+
 # --------------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------------
 
 pp_day("Day 7: Some Assembly Required")
-assert time_it(p1, "p1", "data/07_input.txt") == 569999
-# assert time_it(p2, "p2", "data/07_input.txt") == 17836115
+assert time_it(p1, "p1", "data/07_input.txt") == 46065
+assert time_it(p2, "p2", "data/07_input.txt") == 14134
