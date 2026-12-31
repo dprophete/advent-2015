@@ -36,16 +36,23 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
-# def p2(content: str) -> int:
-#     lines = parse_content(content)
-#     total_length = 0
-#     for line in lines:
-#         l, w, h = line
-#         ribbon = 2 * min(l + w, w + h, h + l)
-#         bow = l * w * h
-#         total_length += ribbon + bow
-#
-#     return total_length
+def is_nice2(s: str) -> bool:
+    # check same letter with one letter between
+    has_non_overlapping_pair = any(s[i] == s[i + 2] for i in range(len(s) - 2))
+    if not has_non_overlapping_pair:
+        return False
+
+    # check pair of letters that appears at least twice without overlapping
+    for p in range(len(s) - 1):
+        pair = s[p : p + 2]
+        if pair in s[p + 2 :]:
+            return True
+    return False
+
+
+def p2(content: str) -> int:
+    lines = parse_content(content)
+    return sum(is_nice2(line) for line in lines)
 
 
 # --------------------------------------------------------------------------------
@@ -54,4 +61,4 @@ def p1(content: str) -> int:
 
 pp_day("Day 5: Doesn't He Have Intern-Elves For This?")
 assert time_it(p1, "p1", "data/05_input.txt") == 255
-# assert time_it(p2, "p2", "data/05_input.txt") == 3812909
+assert time_it(p2, "p2", "data/05_input.txt") == 55
