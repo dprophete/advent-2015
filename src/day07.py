@@ -188,5 +188,5 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 7: Some Assembly Required")
-assert time_it(p1, "p1", "data/07_input.txt") == 46065
-assert time_it(p2, "p2", "data/07_input.txt") == 14134
+assert time_it(p1, "data/07_input.txt") == 46065
+assert time_it(p2, "data/07_input.txt") == 14134

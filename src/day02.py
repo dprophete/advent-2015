@@ -51,5 +51,5 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 2: I Was Told There Would Be No Math")
-assert time_it(p1, "p1", "data/02_input.txt") == 1598415
-assert time_it(p2, "p2", "data/02_input.txt") == 3812909
+assert time_it(p1, "data/02_input.txt") == 1598415
+assert time_it(p2, "data/02_input.txt") == 3812909

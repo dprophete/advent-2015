@@ -34,5 +34,5 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 1: Not Quite Lisp")
-assert time_it(p1, "p1", "data/01_input.txt") == 280
-assert time_it(p2, "p2", "data/01_input.txt") == 1797
+assert time_it(p1, "data/01_input.txt") == 280
+assert time_it(p2, "data/01_input.txt") == 1797
